@@ -131,3 +131,19 @@ drop policy if exists "bids_delete_own" on public.bids;
 create policy "bids_delete_own" on public.bids
   for delete to authenticated
   using (performer_id = (select auth.uid()));
+
+-- Права доступа к таблицам (доступ к строкам по-прежнему ограничен RLS)
+grant usage on schema public to anon, authenticated;
+
+grant select on public.orders to anon, authenticated;
+grant insert, update on public.orders to authenticated;
+
+grant select, insert, delete on public.bids to authenticated;
+
+grant select on public.profiles to authenticated;
+grant select (id, name) on public.profiles to anon;
+
+-- Имя автора заказа видно в ленте и без входа
+drop policy if exists "profiles_read_anon" on public.profiles;
+create policy "profiles_read_anon" on public.profiles
+  for select to anon using (true);

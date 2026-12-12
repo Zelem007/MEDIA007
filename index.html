@@ -8,14 +8,30 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Декор на фоне: камера, клапан, перо, телефон -->
+  <div class="deco" aria-hidden="true">
+    <svg class="d1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>
+    <svg class="d2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 11l-.5-3.2 17.7-3.4.6 3.2z"/><path d="M7 7.6l2 3.2M12 6.6l2 3.2M17 5.6l2 3.2"/></svg>
+    <svg class="d3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>
+    <svg class="d4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M10 18h4"/><path d="M12 14l-2.2-2.2a1.6 1.6 0 0 1 2.2-2.3 1.6 1.6 0 0 1 2.2 2.3z"/></svg>
+  </div>
+
   <header class="top">
-    <a class="brand" href="./" aria-label="На главную">MEDIA<span>007</span></a>
+    <a class="brand" href="./" aria-label="MEDIA007, на главную">
+      <span class="brand-ico">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>
+      </span>
+      <span class="brand-text">MEDIA<span>007</span></span>
+    </a>
     <nav id="nav" aria-label="Основное меню"></nav>
   </header>
 
   <main id="app" class="wrap"></main>
 
-  <footer class="foot">Заказы на съёмку, монтаж, дизайн и ведение страниц для жителей Грозного</footer>
+  <footer class="foot">
+    <div class="filmstrip" aria-hidden="true"></div>
+    Заказы на съёмку, монтаж, дизайн и ведение страниц для жителей Грозного
+  </footer>
   <div id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

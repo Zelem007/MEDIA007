@@ -44,6 +44,54 @@ function h(tag, attrs = {}, ...kids) {
   return el;
 }
 
+// Иконки: контуры нарисованы в коде, никакого HTML из строк не вставляется.
+const ICONS = {
+  camera: ["M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z", "circle:12,13,4"],
+  film: ["M3 11h18v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z", "M3 11l-.5-3.2 17.7-3.4.6 3.2z", "M7 7.6l2 3.2M12 6.6l2 3.2M17 5.6l2 3.2"],
+  pen: ["M4 20l1-4L16 5l3 3L8 19z", "M14 7l3 3"],
+  phone: ["M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z", "M10 18h4", "M12 14l-2.2-2.2a1.6 1.6 0 0 1 2.2-2.3 1.6 1.6 0 0 1 2.2 2.3z"],
+  all: ["M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"],
+  menu: ["M4 7h16M4 12h16M4 17h16"],
+  close: ["M6 6l12 12M18 6L6 18"],
+  plus: ["M12 5v14M5 12h14"],
+  user: ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21a8 8 0 0 1 16 0"],
+  list: ["M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"],
+  send: ["M21 3L10 14M21 3l-7 18-4-7-7-4z"],
+  logout: ["M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5", "M15 8l4 4-4 4M19 12H9"],
+  login: ["M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5", "M9 8l-4 4 4 4M5 12h10"]
+};
+const CAT_ICONS = { all: "all", shooting: "camera", editing: "film", design: "pen", smm: "phone" };
+
+function icon(name, size = 20) {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", size);
+  svg.setAttribute("height", size);
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.7");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("ico");
+  for (const part of ICONS[name] || []) {
+    if (part.startsWith("circle:")) {
+      const [cx, cy, r] = part.slice(7).split(",");
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", cx);
+      c.setAttribute("cy", cy);
+      c.setAttribute("r", r);
+      svg.append(c);
+    } else {
+      const p = document.createElementNS(NS, "path");
+      p.setAttribute("d", part);
+      svg.append(p);
+    }
+  }
+  return svg;
+}
+
 let toastTimer;
 function toast(text) {
   toastEl.textContent = text;
@@ -96,25 +144,70 @@ function go(next) {
   render();
 }
 
+let menuOpen = false;
+
+function setMenu(open) {
+  menuOpen = open;
+  const panel = document.getElementById("menu-panel");
+  const btn = document.getElementById("menu-btn");
+  if (!panel || !btn) return;
+  panel.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+  btn.replaceChildren(icon(open ? "close" : "menu", 22));
+}
+
+document.addEventListener("click", (e) => {
+  if (menuOpen && !e.composedPath().includes(nav)) setMenu(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && menuOpen) setMenu(false);
+});
+
 function renderNav() {
-  const items = [h("button", { class: view === "feed" ? "active" : "", onclick: () => go("feed") }, "Заказы")];
+  const item = (iconName, label, target, extra = {}) =>
+    h("button", {
+      class: "menu-item" + (view === target ? " active" : ""),
+      onclick: () => { setMenu(false); go(target); },
+      ...extra
+    }, icon(iconName, 18), h("span", {}, label));
+
+  const items = [item("all", "Заказы", "feed")];
   if (me?.role === "customer") {
     items.push(
-      h("button", { class: view === "new" ? "active" : "", onclick: () => go("new") }, "+ Новый заказ"),
-      h("button", { class: view === "myOrders" ? "active" : "", onclick: () => go("myOrders") }, "Мои заказы")
+      item("plus", "Новый заказ", "new"),
+      item("list", "Мои заказы", "myOrders")
     );
   }
   if (me?.role === "performer") {
-    items.push(
-      h("button", { class: view === "myBids" ? "active" : "", onclick: () => go("myBids") }, "Мои отклики")
-    );
+    items.push(item("send", "Мои отклики", "myBids"));
   }
   if (me) {
-    items.push(h("button", { onclick: signOut }, "Выйти"));
+    items.push(h("button", { class: "menu-item", onclick: () => { setMenu(false); signOut(); } },
+      icon("logout", 18), h("span", {}, "Выйти")));
   } else {
-    items.push(h("button", { class: "primary", onclick: () => go("auth") }, "Войти"));
+    items.push(item("login", "Войти", "auth"));
   }
-  nav.replaceChildren(...items);
+
+  const head = me
+    ? h("div", { class: "menu-head" },
+        icon("user", 18),
+        h("div", {},
+          h("b", {}, me.name || me.email),
+          h("span", { class: "muted" }, me.role === "customer" ? "Заказчик" : me.role === "performer" ? "Исполнитель" : "")))
+    : null;
+
+  const panel = h("div", { class: "menu-panel", id: "menu-panel", hidden: true }, head, ...items);
+  const burger = h("button", {
+    class: "burger", id: "menu-btn", type: "button",
+    "aria-label": "Меню", "aria-expanded": "false", "aria-controls": "menu-panel",
+    onclick: () => setMenu(!menuOpen)
+  }, icon("menu", 22));
+
+  const kids = [];
+  if (!me) kids.push(h("button", { class: "primary", onclick: () => go("auth") }, "Войти"));
+  kids.push(burger, panel);
+  menuOpen = false;
+  nav.replaceChildren(...kids);
 }
 
 async function signOut() {
@@ -253,7 +346,7 @@ function sidebarLeft(all) {
           class: "cat" + (filter === key ? " active" : ""),
           onclick: () => { filter = key; renderFeed(); }
         },
-          h("span", {}, label),
+          h("span", { class: "cat-name" }, icon(CAT_ICONS[key], 18), label),
           h("span", { class: "count" }, count(key))
         ))
     )
@@ -299,11 +392,25 @@ async function renderFeed() {
   const all = data || [];
   const shown = filter === "all" ? all : all.filter((o) => o.category === filter);
 
+  const hero = h("section", { class: "hero" },
+    h("div", { class: "hero-text" },
+      h("span", { class: "eyebrow" }, "Медиа-биржа Грозного"),
+      h("h1", {}, "Найди медийщика или возьми заказ"),
+      h("p", { class: "muted" }, "Съёмка, монтаж, дизайн и ведение страниц. Заказчики публикуют задачу, исполнители откликаются со своей ценой."),
+      !me && h("button", { class: "primary", onclick: () => go("auth") }, "Войти или зарегистрироваться"),
+      me?.role === "customer" && h("button", { class: "primary", onclick: () => go("new") }, "+ Новый заказ")
+    ),
+    h("div", { class: "hero-art", "aria-hidden": "true" },
+      h("div", { class: "art-main" }, icon("camera", 84)),
+      h("div", { class: "art-chip c1" }, icon("film", 26)),
+      h("div", { class: "art-chip c2" }, icon("pen", 26)),
+      h("div", { class: "art-chip c3" }, icon("phone", 26))
+    )
+  );
+
   const main = h("div", { class: "feed-main" },
-    h("h1", {}, "Заказы в Грозном"),
-    h("p", { class: "muted" }, "Съёмка, монтаж, дизайн и ведение страниц. Заказчики публикуют задачу, исполнители откликаются."),
-    !me && h("p", {},
-      h("button", { class: "primary", onclick: () => go("auth") }, "Войти или зарегистрироваться"))
+    hero,
+    h("h2", { class: "section-title" }, filter === "all" ? "Свежие заказы" : CATEGORIES[filter])
   );
 
   if (error) {
@@ -321,7 +428,7 @@ async function renderFeed() {
 
 function orderCard(o) {
   const card = h("div", { class: "card" },
-    h("span", { class: "badge" }, CATEGORIES[o.category]),
+    h("span", { class: "badge" }, icon(CAT_ICONS[o.category], 14), CATEGORIES[o.category]),
     h("h3", {}, o.title),
     h("p", {}, o.description),
     h("div", { class: "meta" },

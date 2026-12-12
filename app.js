@@ -131,6 +131,7 @@ function render() {
   if (view === "new" && me?.role !== "customer") view = "feed";
   if (view === "myOrders" && me?.role !== "customer") view = "feed";
   if (view === "myBids" && me?.role !== "performer") view = "feed";
+  app.classList.toggle("wide", view === "feed");
   ({
     feed: renderFeed,
     auth: renderAuth,
@@ -234,46 +235,88 @@ function renderAuth() {
 
 // ---------- Лента заказов ----------
 
-function categoryChips() {
-  const all = { all: "Все", ...CATEGORIES };
-  return h("div", { class: "chips" },
-    Object.entries(all).map(([key, label]) =>
-      h("button", {
-        class: filter === key ? "active" : "",
-        onclick: () => { filter = key; renderFeed(); }
-      }, label))
+function stat(value, label) {
+  return h("div", { class: "stat" },
+    h("b", {}, value),
+    h("span", { class: "muted" }, label)
+  );
+}
+
+function sidebarLeft(all) {
+  const count = (key) => (key === "all" ? all.length : all.filter((o) => o.category === key).length);
+  const items = { all: "Все заказы", ...CATEGORIES };
+  return h("aside", { class: "side side-left" },
+    h("h2", {}, "Категории"),
+    h("div", { class: "cats" },
+      Object.entries(items).map(([key, label]) =>
+        h("button", {
+          class: "cat" + (filter === key ? " active" : ""),
+          onclick: () => { filter = key; renderFeed(); }
+        },
+          h("span", {}, label),
+          h("span", { class: "count" }, count(key))
+        ))
+    )
+  );
+}
+
+function sidebarRight(all, members) {
+  const total = all.reduce((sum, o) => sum + o.budget, 0);
+  return h("aside", { class: "side side-right" },
+    h("div", { class: "card" },
+      h("h2", {}, "Как это работает"),
+      h("ol", { class: "steps" },
+        h("li", {}, h("b", {}, "Опубликуйте заказ"), " — съёмка, монтаж, дизайн или ведение страницы."),
+        h("li", {}, h("b", {}, "Получите отклики"), " — исполнители назовут цену и оставят контакт."),
+        h("li", {}, h("b", {}, "Выберите исполнителя"), " и договоритесь с ним напрямую.")
+      )
+    ),
+    h("div", { class: "card" },
+      h("h2", {}, "Сервис в цифрах"),
+      h("div", { class: "stats" },
+        stat(all.length, "открытых заказов"),
+        stat(money(total), "общий бюджет заказов"),
+        stat(members ?? "—", "участников")
+      )
+    )
   );
 }
 
 async function renderFeed() {
   loading();
-  let query = db
-    .from("orders")
-    .select("id, customer_id, category, title, description, budget, deadline, created_at, profiles(name)")
-    .eq("status", "open")
-    .order("created_at", { ascending: false })
-    .limit(100);
-  if (filter !== "all") query = query.eq("category", filter);
-
-  const { data, error } = await query;
+  const [ordersRes, membersRes] = await Promise.all([
+    db
+      .from("orders")
+      .select("id, customer_id, category, title, description, budget, deadline, created_at, profiles(name)")
+      .eq("status", "open")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    db.from("profiles").select("id", { count: "exact", head: true })
+  ]);
   if (view !== "feed") return;
 
-  const children = [
+  const { data, error } = ordersRes;
+  const all = data || [];
+  const shown = filter === "all" ? all : all.filter((o) => o.category === filter);
+
+  const main = h("div", { class: "feed-main" },
     h("h1", {}, "Заказы в Грозном"),
     h("p", { class: "muted" }, "Съёмка, монтаж, дизайн и ведение страниц. Заказчики публикуют задачу, исполнители откликаются."),
     !me && h("p", {},
-      h("button", { class: "primary", onclick: () => go("auth") }, "Войти или зарегистрироваться")),
-    categoryChips()
-  ];
+      h("button", { class: "primary", onclick: () => go("auth") }, "Войти или зарегистрироваться"))
+  );
 
   if (error) {
-    children.push(h("p", { class: "error" }, friendlyError(error)));
-  } else if (!data.length) {
-    children.push(h("p", { class: "empty" }, "Пока нет открытых заказов в этой категории."));
+    main.append(h("p", { class: "error" }, friendlyError(error)));
+  } else if (!shown.length) {
+    main.append(h("p", { class: "empty" }, "Пока нет открытых заказов в этой категории."));
   } else {
-    data.forEach((o) => children.push(orderCard(o)));
+    main.append(h("div", { class: "orders-grid" }, shown.map((o) => orderCard(o))));
   }
-  app.replaceChildren(...children.filter(Boolean));
+
+  app.replaceChildren(
+    h("div", { class: "layout" }, sidebarLeft(all), main, sidebarRight(all, membersRes.count))
+  );
 }
 
 function orderCard(o) {

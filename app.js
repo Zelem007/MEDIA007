@@ -273,7 +273,7 @@ async function renderFeed() {
   } else {
     data.forEach((o) => children.push(orderCard(o)));
   }
-  app.replaceChildren(...children);
+  app.replaceChildren(...children.filter(Boolean));
 }
 
 function orderCard(o) {
@@ -445,7 +445,7 @@ async function renderMyOrders() {
       children.push(card);
     });
   }
-  app.replaceChildren(...children);
+  app.replaceChildren(...children.filter(Boolean));
 }
 
 async function closeOrder(id) {
@@ -490,7 +490,7 @@ async function renderMyBids() {
         h("button", { class: "danger", onclick: () => withdrawBid(b.id) }, "Отозвать отклик")
       )));
   }
-  app.replaceChildren(...children);
+  app.replaceChildren(...children.filter(Boolean));
 }
 
 async function withdrawBid(id) {
